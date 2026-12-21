@@ -5,7 +5,7 @@ $arten = ['add' => '+ Addition', 'sub' => '− Subtraktion', 'mul' => '× Multip
 $neuronen = [2, 4, 6, 8];
 
 kopf('NeuroNet2 · Ein neuronales Netz lernt rechnen',
-    'Ein kleines neuronales Netz lernt im Browser die vier Grundrechenarten mit den Zahlen 1 bis 100. Mit Fehlerkarte, Rechenweg und dem Logarithmus-Trick für Multiplikation und Division.');
+    'Ein kleines neuronales Netz lernt im Browser die vier Grundrechenarten mit den Zahlen 1 bis 100. Mit Fehlerkarte, Rechenweg und dem Logarithmus-Trick für Multiplikation und Division.', '', true);
 ?>
   <header class="kopf">
     <div>

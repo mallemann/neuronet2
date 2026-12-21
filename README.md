@@ -35,6 +35,8 @@ JavaScript ohne Bibliotheken. `skalierung()` enthält den Logarithmus-Trick, `be
 vorwärts, `trainiereEpoche()` ist das Lernen. Die App zeigt diese Funktionen auch selbst an
 (Seite «Links und Erklärungen», Abschnitt «Der Code»).
 
+Online: https://masdrive.ch/neuronet2/
+
 ## Funktionen
 
 - Vier Rechenarten, 1 oder 2 versteckte Schichten mit je 2 bis 8 Neuronen, 1 bis 5'000 Epochen
@@ -74,6 +76,8 @@ aus, **das Training läuft im Browser** und belastet den Server nicht.
 ## Betrieb
 
 Jeder Webserver mit PHP 8 genügt. Für Wartungsarbeiten `_app_offline.htm` in `app_offline.htm` umbenennen.
+Die Besucherstatistik (`tracker.js` in `includes/start.php`) gehört zu masdrive.ch; wer die App selbst
+betreibt, entfernt diese Zeile.
 
 ## Lizenz
 

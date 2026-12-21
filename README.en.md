@@ -35,6 +35,8 @@ JavaScript without libraries. `skalierung()` (scaling) holds the logarithm trick
 (compute) runs the forward pass, `trainiereEpoche()` (train epoch) is the learning. The app shows these
 functions itself (page «Links und Erklärungen», section «Der Code»). The user interface is in German.
 
+Online: https://masdrive.ch/neuronet2/
+
 ## Features
 
 - Four operations, 1 or 2 hidden layers with 2 to 8 neurons each, 1 to 5,000 epochs
@@ -74,6 +76,8 @@ No configuration, no data, no login, no third-party libraries. PHP only serves t
 ## Operation
 
 Any web server with PHP 8 will do. For maintenance, rename `_app_offline.htm` to `app_offline.htm`.
+The visitor statistics (`tracker.js` in `includes/start.php`) belong to masdrive.ch; if you run the app
+yourself, remove that line.
 
 ## License
 

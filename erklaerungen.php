@@ -2,7 +2,7 @@
 require __DIR__ . '/includes/start.php';
 
 kopf('NeuroNet2 · Der Logarithmus-Trick und die Rechenschritte erklärt',
-    'Warum ein neuronales Netz Addition leicht lernt, Multiplikation aber kaum, und wie der Logarithmus das ändert: Skalierung, tanh und alle Rechenschritte erklärt.');
+    'Warum ein neuronales Netz Addition leicht lernt, Multiplikation aber kaum, und wie der Logarithmus das ändert: Skalierung, tanh und alle Rechenschritte erklärt.', 'erklaerungen.php');
 
 // tanh-Kurve für x von -3 bis 3
 $punkte = [];
