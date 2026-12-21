@@ -7,7 +7,7 @@ if (file_exists(dirname(__DIR__) . '/app_offline.htm')) {
     exit;
 }
 
-const NN2_VERSION = '1.0.0';
+const NN2_VERSION = '1.1.0';
 
 function h(string $s): string
 {

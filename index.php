@@ -2,7 +2,7 @@
 require __DIR__ . '/includes/start.php';
 
 $arten = ['add' => '+ Addition', 'sub' => '− Subtraktion', 'mul' => '× Multiplikation', 'div' => '÷ Division'];
-$neuronen = [2, 4, 8, 16];
+$neuronen = [2, 4, 6, 8];
 
 kopf('NeuroNet2 · Ein neuronales Netz lernt rechnen',
     'Ein kleines neuronales Netz lernt im Browser die vier Grundrechenarten mit den Zahlen 1 bis 100. Mit Fehlerkarte, Rechenweg und dem Logarithmus-Trick für Multiplikation und Division.');
@@ -23,12 +23,12 @@ kopf('NeuroNet2 · Ein neuronales Netz lernt rechnen',
     <summary>Was passiert hier?</summary>
     <div class="text weit">
       <div class="duo">
-        <p>Das Netz hat zwei Eingaben (A und B), eine versteckte Schicht und eine Ausgabe. Es soll für alle 10'000 Paare von 1 bis 100 das Resultat von A + B, A − B, A × B oder A ÷ B liefern. Niemand programmiert ihm das Rechnen: Es sieht nur Beispiele und passt seine Gewichte so lange an, bis die Resultate stimmen.</p>
-        <p>Anders als im <a href="https://masdrive.ch/neuronet/" target="_blank" rel="noopener">einfachen NeuroNet</a> wählst du hier, wie viele Neuronen die versteckte Schicht hat. Mehr Neuronen können kompliziertere Zusammenhänge nachbilden, brauchen aber mehr Rechenzeit. Für jede Rechenart wird ein eigenes Netz trainiert.</p>
+        <p>Das Netz hat zwei Eingaben (A und B), eine oder zwei versteckte Schichten und eine Ausgabe. Es soll für alle 10'000 Paare von 1 bis 100 das Resultat von A + B, A − B, A × B oder A ÷ B liefern. Niemand programmiert ihm das Rechnen: Es sieht nur Beispiele und passt seine Gewichte so lange an, bis die Resultate stimmen.</p>
+        <p>Anders als im <a href="https://masdrive.ch/neuronet/" target="_blank" rel="noopener">einfachen NeuroNet</a> wählst du hier den Aufbau: eine oder zwei versteckte Schichten mit je 2 bis 8 Neuronen. Mehr Neuronen und eine zweite Schicht können kompliziertere Zusammenhänge nachbilden, brauchen aber mehr Rechenzeit. Für jede Rechenart wird ein eigenes Netz trainiert.</p>
         <p><b>Addition und Subtraktion</b> lernt das Netz schnell und fast fehlerfrei. <b>Multiplikation und Division</b> sind viel schwieriger: die Resultate von 2 × 3 und 99 × 98 liegen rund 1'600-fach auseinander, und das Netz muss eine stark gekrümmte Fläche nachbilden.</p>
         <p><b>Der Logarithmus-Trick:</b> Rechnet das Netz statt mit den Zahlen mit ihren Logarithmen, wird aus A × B die Summe log A + log B und aus A ÷ B die Differenz log A − log B. Das Netz ist dasselbe, aber die Aufgabe wird so einfach wie die Addition. Die Daten passend aufzubereiten ist oft wichtiger als ein grösseres Netz.</p>
       </div>
-      <p class="vor"><b>So probierst du es aus:</b> Trainiere die Multiplikation zuerst mit «normal», dann mit «logarithmisch», und vergleiche die Fehlerkarte und die Tabelle «Vergleich deiner Trainings» ganz unten. Probiere danach weniger und mehr Neuronen.</p>
+      <p class="vor"><b>So probierst du es aus:</b> Trainiere die Multiplikation zuerst mit «normal», dann mit «logarithmisch», und vergleiche die Fehlerkarte und die Tabelle «Vergleich deiner Trainings» ganz unten. Nimm dann die Division mit «normal» und vergleiche eine Schicht mit 8 Neuronen mit zwei Schichten zu 4 + 4: fast gleich viele Parameter, aber meist ein deutlich kleinerer Fehler.</p>
     </div>
   </details>
 
@@ -54,13 +54,23 @@ kopf('NeuroNet2 · Ein neuronales Netz lernt rechnen',
           </div>
           <p class="hinweis" id="logHinweis"></p>
           <div class="gruppe">
-            <span class="gruppe-titel">Neuronen in der versteckten Schicht</span>
-            <div class="segs" role="radiogroup" aria-label="Neuronen in der versteckten Schicht">
-              <?php foreach ($neuronen as $anzahl): ?>
-                <label class="seg"><input type="radio" name="neuronen" value="<?= $anzahl ?>"<?= $anzahl === 8 ? ' checked' : '' ?>><span><?= $anzahl ?></span></label>
-              <?php endforeach; ?>
+            <span class="gruppe-titel">Versteckte Schichten</span>
+            <div class="segs" role="radiogroup" aria-label="Versteckte Schichten">
+              <label class="seg"><input type="radio" name="schichten" value="1" checked><span>1 Schicht</span></label>
+              <label class="seg"><input type="radio" name="schichten" value="2"><span>2 Schichten</span></label>
             </div>
           </div>
+          <?php foreach ([1 => 8, 2 => 4] as $schicht => $vorgabe): ?>
+            <fieldset class="gruppe halb" id="schicht<?= $schicht ?>">
+              <span class="gruppe-titel">Neuronen in Schicht <?= $schicht ?></span>
+              <div class="segs" role="radiogroup" aria-label="Neuronen in Schicht <?= $schicht ?>">
+                <?php foreach ($neuronen as $anzahl): ?>
+                  <label class="seg"><input type="radio" name="neuronen<?= $schicht ?>" value="<?= $anzahl ?>"<?= $anzahl === $vorgabe ? ' checked' : '' ?>><span><?= $anzahl ?></span></label>
+                <?php endforeach; ?>
+              </div>
+            </fieldset>
+          <?php endforeach; ?>
+          <p class="hinweis" id="aufbauInfo"></p>
           <label class="feld">Epochen <input type="text" inputmode="numeric" id="epochen" value="1000" autocomplete="off"></label>
         </fieldset>
         <button type="submit" class="knopf" id="trainKnopf">Netz trainieren</button>
@@ -89,13 +99,14 @@ kopf('NeuroNet2 · Ein neuronales Netz lernt rechnen',
 
   <section class="panel">
     <h2>Das Netz
-      <small class="legende"><i class="pos"></i>positiver Wert <i class="neg"></i>negativer Wert · Linie dicker = grösseres Gewicht</small>
+      <small class="legende"><i class="pos"></i>positiver Wert <i class="neg"></i>negativer Wert · Linie dicker = grösseres Gewicht, blass = schwach</small>
     </h2>
     <div id="netzGrafik"></div>
+    <p class="leer">Gross steht die echte Zahl, klein darunter («Netz») der umgerechnete Wert, mit dem das Netz rechnet, meist zwischen −1 und 1. Die Umrechnung steht nach dem Testen im Rechenweg.</p>
     <div class="rechnung" id="rechnung" hidden></div>
     <details class="unter">
       <summary>Alle Gewichte als Tabelle</summary>
-      <div class="breit"><table id="gewichtTabelle"><thead><tr><th>Neuron</th><th>Gewicht von A</th><th>Gewicht von B</th><th>Bias</th><th>Gewicht zur Ausgabe</th></tr></thead><tbody></tbody></table></div>
+      <div id="gewichtTabellen"></div>
     </details>
   </section>
 
@@ -126,7 +137,7 @@ kopf('NeuroNet2 · Ein neuronales Netz lernt rechnen',
     <p class="leer" id="vergleichLeer">Noch kein Training abgeschlossen.</p>
     <div class="breit">
       <table id="vergleich" hidden>
-        <thead><tr><th>Rechenart</th><th>Zahlen</th><th>Neuronen</th><th>Epochen</th><th>Treffer</th><th>Auf 1 % genau</th><th>Ø Abweichung</th></tr></thead>
+        <thead><tr><th>Rechenart</th><th>Zahlen</th><th>Neuronen</th><th>Parameter</th><th>Epochen</th><th>Treffer</th><th>Auf 1 % genau</th><th>Ø Abweichung</th></tr></thead>
         <tbody></tbody>
       </table>
     </div>

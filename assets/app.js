@@ -36,7 +36,8 @@
   const wahl = name => document.querySelector(`input[name=${name}]:checked`).value;
   const art = () => wahl('art');
   const mitLog = () => wahl('zahlen') === 'log';
-  const anzahlNeuronen = () => Number(wahl('neuronen'));
+  /** Neuronen je versteckte Schicht, z.B. [8] oder [4, 4]. */
+  const aufbau = () => [wahl('neuronen1'), wahl('neuronen2')].slice(0, Number(wahl('schichten'))).map(Number);
 
   function svgTeil(name, attribute, text) {
     const el = document.createElementNS('http://www.w3.org/2000/svg', name);
@@ -65,32 +66,44 @@
     $('logHinweis').textContent = text;
   }
 
+  /* ---------- Aufbau des Netzes ---------- */
+
+  function aktualisiereAufbau() {
+    $('schicht2').disabled = wahl('schichten') === '1';
+    const auf = aufbau();
+    $('aufbauInfo').textContent = `Aufbau ${[2, ...auf, 1].join(' – ')}: ${Netz.anzahlParameter(auf)} Parameter (Gewichte und Bias-Werte)`;
+  }
+
+  /** Name eines Werts: Schicht 0 sind die Eingaben, dann n1, n2 … und in der zweiten versteckten Schicht m1, m2 … */
+  const nameVon = (schicht, i, letzte) => schicht === 0 ? 'AB'[i] : schicht === letzte ? 'Ausgabe' : 'nm'[schicht - 1] + (i + 1);
+
   /* ---------- Netzgrafik ---------- */
 
-  const G = { b: 1000, h: 520, xEin: 110, xVer: 500, xAus: 890, rGross: 58 };
+  const G = { b: 1000, h: 520, xEin: 110, xAus: 890, rGross: 58 };
   let grafik = null; // Elemente der aktuellen Grafik
 
-  function baueGrafik(anzahl) {
-    const abstand = Math.min(110, (G.h - 60) / anzahl);
-    const r = Math.min(44, abstand * 0.4);
-    const ein = { a: [G.xEin, G.h / 2 - 105, 'A'], b: [G.xEin, G.h / 2 + 105, 'B'] };
-    const aus = [G.xAus, G.h / 2];
-    const ver = Array.from({ length: anzahl }, (_, j) => [G.xVer, G.h / 2 + (j - (anzahl - 1) / 2) * abstand]);
+  function baueGrafik() {
+    const auf = aufbau();
+    const letzte = auf.length + 1;
+    const mitte = G.h / 2 + 10;
+    const xVer = auf.length === 1 ? [500] : [370, 630];
+    const abstand = auf.map(anzahl => Math.min(110, (G.h - 50) / anzahl));
+    const orte = [
+      [[G.xEin, mitte - 105], [G.xEin, mitte + 105]],
+      ...auf.map((anzahl, s) => Array.from({ length: anzahl }, (_, j) => [xVer[s], mitte + (j - (anzahl - 1) / 2) * abstand[s]])),
+      [[G.xAus, mitte]],
+    ];
 
     const svg = svgTeil('svg', { class: 'netz', viewBox: `0 0 ${G.b} ${G.h}`, role: 'img',
-      'aria-label': `Aufbau des Netzes: zwei Eingaben, ${anzahl} versteckte Neuronen, eine Ausgabe. Die Gewichte stehen in der Tabelle darunter.` });
-    const linien = { ga: [], gb: [], gaus: [] };
-    const linie = (von, nach) => {
+      'aria-label': `Aufbau des Netzes: zwei Eingaben, versteckte Neuronen ${auf.join(' und ')}, eine Ausgabe. Die Gewichte stehen in den Tabellen darunter.` });
+
+    // linien[s][j][i]: vom Wert i der Schicht s zum Neuron j der nächsten Schicht, wie gewichte[j][i] in netz.js
+    const linien = orte.slice(1).map((ziele, s) => ziele.map(nach => orte[s].map(von => {
       const l = svgTeil('line', { class: 'kante', x1: von[0], y1: von[1], x2: nach[0], y2: nach[1] });
       l.append(svgTeil('title'));
       svg.append(l);
       return l;
-    };
-    ver.forEach(p => {
-      linien.ga.push(linie(ein.a, p));
-      linien.gb.push(linie(ein.b, p));
-      linien.gaus.push(linie(p, aus));
-    });
+    })));
 
     const werte = {};
     const gross = (id, [x, y], name, klasse) => {
@@ -100,39 +113,35 @@
       werte[id + 'Netz'] = svgTeil('text', { class: 'netzwert', x, y: y + 32 }, '');
       svg.append(werte[id], werte[id + 'Netz']);
     };
-    gross('a', ein.a, 'Eingabe A', 'eingabe');
-    gross('b', ein.b, 'Eingabe B', 'eingabe');
-    gross('aus', aus, 'Ausgabe', 'ausgabe');
+    gross('a', orte[0][0], 'Eingabe A', 'eingabe');
+    gross('b', orte[0][1], 'Eingabe B', 'eingabe');
+    gross('aus', orte[letzte][0], 'Ausgabe', 'ausgabe');
 
-    const kreise = [], kreisWerte = [];
-    ver.forEach(([x, y], j) => {
-      const c = svgTeil('circle', { class: 'neuron versteckt', cx: x, cy: y, r });
-      c.append(svgTeil('title', {}, 'Neuron ' + (j + 1)));
-      kreise.push(c);
-      svg.append(c);
-      if (r >= 20) {
-        const t = svgTeil('text', { class: 'wert', x, y, style: `font-size:${Math.round(r * 0.62)}px` }, '');
-        kreisWerte.push(t);
-        svg.append(t);
-      }
-      svg.append(svgTeil('text', { class: 'name klein', x: x + r + 8, y, style: 'text-anchor:start' }, 'n' + (j + 1)));
-    });
-    svg.append(svgTeil('text', { class: 'name', x: G.xVer, y: 16 }, 'Versteckte Schicht (tanh)'));
+    // versteckt[s][j]: Kreis und Wert der versteckten Neuronen
+    const versteckt = auf.map((_, s) => orte[s + 1].map(([x, y], j) => {
+      const r = Math.min(44, abstand[s] * 0.4);
+      const kreis = svgTeil('circle', { class: 'neuron versteckt', cx: x, cy: y, r });
+      const wert = svgTeil('text', { class: 'wert', x, y, style: `font-size:${Math.round(r * 0.62)}px` }, '');
+      svg.append(kreis, wert, svgTeil('text', { class: 'name klein', x: x + r + 8, y, style: 'text-anchor:start' }, nameVon(s + 1, j, letzte)));
+      return { kreis, wert };
+    }));
+    auf.forEach((_, s) => svg.append(svgTeil('text', { class: 'name', x: xVer[s], y: 12 },
+      auf.length === 1 ? 'Versteckte Schicht (tanh)' : `Schicht ${s + 1} (tanh)`)));
 
     $('netzGrafik').replaceChildren(svg);
-    grafik = { linien, werte, kreise, kreisWerte };
+    grafik = { linien, werte, versteckt };
   }
 
   function zeigeGewichte(n) {
-    for (const name of ['ga', 'gb', 'gaus']) {
-      grafik.linien[name].forEach((l, j) => {
-        const w = n ? n[name][j] : 0;
-        l.classList.toggle('pos', !!n && w >= 0);
-        l.classList.toggle('neg', !!n && w < 0);
-        l.style.strokeWidth = n ? Math.min(1 + Math.abs(w) * 1.6, 11) : '';
-        l.firstChild.textContent = n ? `Gewicht ${name === 'gaus' ? 'n' + (j + 1) + ' → Ausgabe' : (name === 'ga' ? 'A' : 'B') + ' → n' + (j + 1)}: ${k3(w)}` : '';
-      });
-    }
+    const letzte = grafik.linien.length;
+    grafik.linien.forEach((ziele, s) => ziele.forEach((zeilen, j) => zeilen.forEach((l, i) => {
+      const w = n ? n[s].gewichte[j][i] : 0;
+      l.classList.toggle('pos', !!n && w >= 0);
+      l.classList.toggle('neg', !!n && w < 0);
+      l.style.strokeWidth = n ? Math.min(1 + Math.abs(w) * 1.6, 11) : '';
+      l.style.strokeOpacity = n ? Math.min(0.2 + Math.abs(w) * 0.8, 1) : ''; // schwache Gewichte blasser
+      l.firstChild.textContent = n ? `Gewicht ${nameVon(s, i, letzte)} → ${nameVon(s + 1, j, letzte)}: ${k3(w)}` : '';
+    })));
   }
 
   function leereErgebnis() {
@@ -140,21 +149,29 @@
       grafik.werte[id].textContent = '–';
       grafik.werte[id + 'Netz'].textContent = '';
     }
-    grafik.kreise.forEach(c => { c.style.fill = ''; });
-    grafik.kreisWerte.forEach(t => { t.textContent = ''; });
+    grafik.versteckt.flat().forEach(v => {
+      v.kreis.style.fill = '';
+      v.wert.textContent = '';
+    });
     $('rechnung').hidden = true;
   }
 
-  function fuelleGewichtTabelle(n) {
-    $('gewichtTabelle').tBodies[0].replaceChildren(...(n ? n.ga.map((_, j) => {
-      const tr = document.createElement('tr');
-      for (const text of ['n' + (j + 1), k3(n.ga[j]), k3(n.gb[j]), k3(n.b[j]), k3(n.gaus[j])]) tr.insertCell().textContent = text;
-      return tr;
-    }) : []));
-    if (n) {
-      const tr = $('gewichtTabelle').tBodies[0].insertRow();
-      for (const text of ['Ausgabe', '', '', k3(n.baus), '']) tr.insertCell().textContent = text;
-    }
+  /** Eine Tabelle je Schicht: jede Zeile ein Neuron mit seinen Gewichten und dem Bias. */
+  function fuelleGewichtTabellen(n) {
+    $('gewichtTabellen').replaceChildren(...(n || []).map(({ gewichte, bias }, s) => {
+      const tabelle = document.createElement('table');
+      const kopf = tabelle.createTHead().insertRow();
+      const titel = ['Neuron', ...gewichte[0].map((_, i) => 'von ' + nameVon(s, i, n.length)), 'Bias'];
+      kopf.append(...titel.map(textContent => Object.assign(document.createElement('th'), { textContent })));
+      const rumpf = tabelle.createTBody();
+      bias.forEach((b, j) => {
+        const tr = rumpf.insertRow();
+        for (const text of [nameVon(s + 1, j, n.length), ...gewichte[j].map(k3), k3(b)]) tr.insertCell().textContent = text;
+      });
+      const box = Object.assign(document.createElement('div'), { className: 'breit' });
+      box.append(tabelle);
+      return box;
+    }));
   }
 
   /* ---------- Fehlerkarte und Kennzahlen ---------- */
@@ -231,7 +248,7 @@
     netz = stand = null;
     verlauf = [];
     zeigeGewichte(null);
-    fuelleGewichtTabelle(null);
+    fuelleGewichtTabellen(null);
     leereErgebnis();
     zeichneKarte(null);
     zeigeKennzahlen(null);
@@ -262,7 +279,7 @@
       return;
     }
     verwerfeNetz();
-    const auftrag = { skript: netzUrl, art: art(), mitLog: mitLog(), neuronen: anzahlNeuronen(), epochen };
+    const auftrag = { skript: netzUrl, art: art(), mitLog: mitLog(), aufbau: aufbau(), epochen };
 
     const warteschlange = [];
     worker = new Worker(workerUrl);
@@ -295,7 +312,7 @@
   function beendeTraining(s) {
     stoppeTraining();
     netz = s.netz;
-    fuelleGewichtTabelle(netz);
+    fuelleGewichtTabellen(netz);
     sperre(false);
     melde('testMeldung', 'Zwei Zahlen zwischen 1 und 100 eingeben.');
     melde('trainMeldung', `Trainiert mit ${ganz(s.epoche)} Epochen: ${s.pruefung.treffer.toFixed(1)} % Treffer, Ø Abweichung ${prozent(s.pruefung.mittel)}.`, 'gut');
@@ -315,9 +332,10 @@
     }
   });
 
-  document.querySelectorAll('input[name=art], input[name=zahlen], input[name=neuronen]').forEach(r => r.addEventListener('change', () => {
+  document.querySelectorAll('#trainFelder input[type=radio]').forEach(r => r.addEventListener('change', () => {
     aktualisiereLogWahl();
-    if (grafik.kreise.length !== anzahlNeuronen()) baueGrafik(anzahlNeuronen());
+    aktualisiereAufbau();
+    baueGrafik();
     verwerfeNetz();
     sperre(false);
     melde('trainMeldung', 'Neue Einstellung gewählt: Das Netz muss neu trainiert werden.');
@@ -345,14 +363,16 @@
 
     grafik.werte.a.textContent = zahlText(a);
     grafik.werte.b.textContent = zahlText(b);
-    grafik.werte.aNetz.textContent = k3(x);
-    grafik.werte.bNetz.textContent = k3(y);
+    grafik.werte.aNetz.textContent = 'Netz: ' + k3(x);
+    grafik.werte.bNetz.textContent = 'Netz: ' + k3(y);
     grafik.werte.aus.textContent = zahlText(ist, ist < 10 ? stellen + 1 : 1);
-    grafik.werte.ausNetz.textContent = k3(r.aus);
-    r.versteckt.forEach((w, j) => {
-      grafik.kreise[j].style.fill = w >= 0 ? `rgba(57,135,229,${0.15 + 0.85 * w})` : `rgba(230,103,103,${0.15 - 0.85 * w})`;
-      if (grafik.kreisWerte[j]) grafik.kreisWerte[j].textContent = w.toFixed(2);
-    });
+    grafik.werte.ausNetz.textContent = 'Netz: ' + k3(r.aus);
+    const letzte = netz.length;
+    r.werte.slice(1, letzte).forEach((schicht, k) => schicht.forEach((w, j) => {
+      const v = grafik.versteckt[k][j];
+      v.kreis.style.fill = `color-mix(in srgb, var(${w >= 0 ? '--pos' : '--neg'}) ${Math.round(15 + 85 * Math.abs(w))}%, var(--schild))`;
+      v.wert.textContent = w.toFixed(2).replace('-', '−');
+    }));
 
     const umrechnung = (name, z, wert) => log
       ? `${name} = ${zahlText(z)} → log₁₀ ${zahlText(z)} / 2 = ${k3(wert)}`
@@ -361,18 +381,18 @@
     const zurueck = log
       ? `Zurückrechnen: 10 hoch (${k5(r.aus)} · ${teiler}) = ${zahlText(ist, 4)}`
       : `Zurückrechnen: ${k5(r.aus)} · ${ganz(teiler)} = ${zahlText(ist, 4)}`;
-    const summe = r.versteckt.map((w, j) => `${k3(netz.gaus[j])} · ${k3(w)}`).join(' + ');
-
-    $('rechnung').replaceChildren(
-      zeile('1. Eingaben umrechnen' + (log ? ' (Logarithmus)' : '')),
-      zeile('   ' + umrechnung('A', a, x)),
-      zeile('   ' + umrechnung('B', b, y)),
-      zeile('2. Versteckte Schicht: n = tanh ( Gewicht A · A + Gewicht B · B + Bias )'),
-      ...r.versteckt.map((w, j) => zeile(`   n${j + 1} = tanh ( ${k3(netz.ga[j])} · ${k3(x)} + ${k3(netz.gb[j])} · ${k3(y)} + ${k3(netz.b[j])} ) = ${k3(w)}`)),
-      zeile('3. Ausgabe: Summe aller Neuronen mal Gewicht, plus Bias (ohne tanh)'),
-      zeile(`   Ausgabe = ${summe} + ${k3(netz.baus)} = ${k5(r.aus)}`),
-      zeile('4. ' + zurueck),
-    );
+    // Gewicht · Wert für alle Werte der Schicht davor, plus Bias
+    const summe = (k, j) => netz[k].gewichte[j].map((g, i) => `${k3(g)} · ${k3(r.werte[k][i])}`).join(' + ') + ` + ${k3(netz[k].bias[j])}`;
+    const schritte = [
+      ['Eingaben umrechnen' + (log ? ' (Logarithmus)' : ''), umrechnung('A', a, x), umrechnung('B', b, y)],
+      ...r.werte.slice(1, letzte).map((schicht, k) => [
+        `${letzte > 2 ? `Versteckte Schicht ${k + 1}` : 'Versteckte Schicht'}: tanh ( Summe aus Gewicht · Wert davor, plus Bias )`,
+        ...schicht.map((w, j) => `${nameVon(k + 1, j, letzte)} = tanh ( ${summe(k, j)} ) = ${k3(w)}`),
+      ]),
+      ['Ausgabe: gleich gerechnet, aber ohne tanh', `Ausgabe = ${summe(letzte - 1, 0)} = ${k5(r.aus)}`],
+      [zurueck],
+    ];
+    $('rechnung').replaceChildren(...schritte.flatMap(([titel, ...zeilen], k) => [zeile(`${k + 1}. ${titel}`), ...zeilen.map(zeile)]));
     $('rechnung').hidden = false;
 
     const abw = Netz.abweichung(ist, soll);
@@ -392,7 +412,7 @@
   function neueVergleichszeile(s) {
     const tr = $('vergleich').tBodies[0].insertRow(0);
     const r = Netz.RECHENARTEN[s.art];
-    for (const text of [`${r.zeichen} ${r.name}`, s.mitLog ? 'logarithmisch' : 'normal', s.neuronen, ganz(s.epochen),
+    for (const text of [`${r.zeichen} ${r.name}`, s.mitLog ? 'logarithmisch' : 'normal', s.aufbau.join(' + '), Netz.anzahlParameter(s.aufbau), ganz(s.epochen),
       s.pruefung.treffer.toFixed(1) + ' %', s.pruefung.genau.toFixed(1) + ' %', prozent(s.pruefung.mittel)]) {
       tr.insertCell().textContent = text;
     }
@@ -467,7 +487,8 @@
 
   // Nach dem Neuladen stellt der Browser evtl. die Auswahl wieder her, das Netz aber nicht.
   aktualisiereLogWahl();
-  baueGrafik(anzahlNeuronen());
+  aktualisiereAufbau();
+  baueGrafik();
   verwerfeNetz();
   sperre(false);
 })();

@@ -99,6 +99,10 @@ code{font-family:var(--mono);font-size:12px}
 
 /* NeuroNet2: Trainingsformular, Kennzahlen, Fehlerkarte, Vergleich */
 .gruppe{flex-basis:100%;display:flex;flex-direction:column;gap:6px}
+form fieldset.halb{flex:1 1 200px;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:6px}
+fieldset fieldset:disabled{opacity:.35}
+#trainFelder:disabled fieldset{opacity:.45}
+.unter .breit{margin:12px 0 0}
 .gruppe-titel{font-size:12px;color:var(--muted)}
 .seg input:disabled+span{opacity:.35;cursor:not-allowed;border-color:var(--card-br)}
 .hinweis{flex-basis:100%;font-size:13px;color:#c3cfdf;background:rgba(34,199,232,.08);border-left:3px solid var(--acc);border-radius:6px;padding:8px 12px;margin-top:-4px}
@@ -108,7 +112,7 @@ code{font-family:var(--mono);font-size:12px}
 .zahlen dd{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
 .zahlen span{font-size:12px;color:var(--muted)}
 .netz .netzwert{font-size:15px;fill:var(--muted)}
-.netz .klein{font-size:13px;fill:var(--muted)}
+.netz .klein{font-size:13px;fill:#c3cfdf;paint-order:stroke;stroke:var(--schild);stroke-width:4px}
 .karte-box{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:24px;align-items:start}
 .karte{position:relative}
 .karte canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;border:1px solid var(--card-br);border-radius:6px;background:rgba(0,0,0,.25);cursor:crosshair}

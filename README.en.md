@@ -1,12 +1,12 @@
 🇩🇪 [Deutsch](README.md) | 🇬🇧 **English**
 
-# NeuroNet2 1.0
+# NeuroNet2 1.1
 
 ![NeuroNet2: training and testing the network](TopIMG.jpg)
 
 **A neural network learns arithmetic.** NeuroNet2 is the bigger sibling of
-[NeuroNet](https://github.com/mallemann/NeuroNet): again two inputs and one output, but a hidden layer
-with a selectable number of neurons (2, 4, 8 or 16). The network learns one of the four **basic
+[NeuroNet](https://github.com/mallemann/NeuroNet): again two inputs and one output, but with a
+selectable structure: one or two hidden layers with 2, 4, 6 or 8 neurons each. The network learns one of the four **basic
 arithmetic operations** for all 10,000 pairs of numbers from 1 to 100. You can watch the weights, the
 error map and the error curve change during training, and follow every step of the calculation.
 
@@ -21,14 +21,23 @@ network.
 | normal | about 70 % | about 6 % |
 | logarithmic | over 90 % | about 0.4 % |
 
-**Read the code:** The whole network is in [`assets/netz.js`](assets/netz.js), about 150 lines of
+**What about a second layer?** It can combine the curves of the first layer once more. This clearly helps
+with division, helps with multiplication only when there are more neurons, and does nothing for addition.
+The logarithm achieves more than any second layer:
+
+| Mean deviation after 1,000 epochs | 8 (33 parameters) | 4 + 4 (37) | 8 + 8 (105) |
+|---|---|---|---|
+| Division, normal | about 35 % | about 13 % | about 8 % |
+| Division, logarithmic | about 0.1 % | about 0.1 % | about 0.1 % |
+
+**Read the code:** The whole network is in [`assets/netz.js`](assets/netz.js), about 170 lines of
 JavaScript without libraries. `skalierung()` (scaling) holds the logarithm trick, `berechne()`
 (compute) runs the forward pass, `trainiereEpoche()` (train epoch) is the learning. The app shows these
 functions itself (page «Links und Erklärungen», section «Der Code»). The user interface is in German.
 
 ## Features
 
-- Four operations, 2 to 16 hidden neurons, 1 to 5,000 epochs
+- Four operations, 1 or 2 hidden layers with 2 to 8 neurons each, 1 to 5,000 epochs
 - «Logarithmic» switch for multiplication and division, with an explanation of what it does
 - Live network diagram during training: colour and thickness of each connection show the weight
 - Error map: deviation for each of the 10,000 pairs, live during training
@@ -41,7 +50,7 @@ functions itself (page «Links und Erklärungen», section «Der Code»). The us
 
 ## Learning method
 
-Backpropagation after each example, learning rate 0.02, tanh in the hidden layer, linear output.
+Backpropagation after each example, learning rate 0.02, tanh in the hidden layers, linear output.
 Weights and biases start with random numbers between −1 and 1. One epoch is a pass through all
 10,000 pairs in random order. Inputs and results are scaled to values around −1 to 1 (for example
 A / 100 and A · B / 10,000), with logarithms to log₁₀ A / 2 and log₁₀(A · B) / 4.

@@ -1,16 +1,16 @@
 /*
  * NeuroNet2 - Training im Hintergrund (Web Worker), damit die Seite bedienbar bleibt.
- * Erhält { skript, art, mitLog, neuronen, epochen } und meldet höchstens 151 Zwischenstände,
+ * Erhält { skript, art, mitLog, aufbau, epochen } und meldet höchstens 151 Zwischenstände,
  * jeder mit dem Netz und der Prüfung über alle 10'000 Paare.
  */
 'use strict';
 
 self.onmessage = e => {
-  const { skript, art, mitLog, neuronen, epochen } = e.data;
+  const { skript, art, mitLog, aufbau, epochen } = e.data;
   importScripts(skript);
 
   const daten = Netz.beispiele(art, mitLog);
-  const netz = Netz.neuesNetz(neuronen);
+  const netz = Netz.neuesNetz(aufbau);
   const schritt = Math.ceil(epochen / 150);
 
   const melde = (epoche, fertig) => {

@@ -33,8 +33,8 @@ $quelle = str_replace("\r\n", "\n", (string)@file_get_contents(__DIR__ . '/asset
 $code = [
     ['tanh', 'Die Aktivierungsfunktion', 'Eine Zeile: Sie macht aus jeder Zahl einen Wert zwischen −1 und 1.'],
     ['skalierung', 'Zahlen für das Netz aufbereiten', 'Hier steckt der Logarithmus-Trick. Normal werden die Zahlen nur geteilt, mit Logarithmus rechnet das Netz mit log₁₀ der Zahlen. Das Netz selbst ist in beiden Fällen dasselbe.'],
-    ['berechne', 'Das Netz rechnet', 'Jedes versteckte Neuron multipliziert die beiden Eingaben mit seinen Gewichten, zählt sie zusammen, addiert den Bias und schickt das Ergebnis durch tanh. Die Ausgabe zählt alle versteckten Neuronen mal ihr Gewicht zusammen, ohne Aktivierungsfunktion, damit sie beliebig grosse Werte liefern kann.'],
-    ['trainiereEpoche', 'Das Netz lernt', 'Für jedes der 10\'000 Beispiele rechnet die Funktion zuerst wie oben, vergleicht die Ausgabe mit dem erwarteten Wert und schiebt jedes Gewicht ein kleines Stück in die Richtung, die den Fehler verkleinert (Backpropagation).'],
+    ['berechne', 'Das Netz rechnet', 'Schicht für Schicht: Jedes Neuron multipliziert die Werte der Schicht davor mit seinen Gewichten, zählt sie zusammen, addiert den Bias und schickt das Ergebnis durch tanh. Nur die Ausgabe kommt ohne Aktivierungsfunktion aus, damit sie beliebig grosse Werte liefern kann.'],
+    ['trainiereEpoche', 'Das Netz lernt', 'Für jedes der 10\'000 Beispiele rechnet die Funktion zuerst wie oben, vergleicht die Ausgabe mit dem erwarteten Wert und geht dann rückwärts durch die Schichten: Der Fehler wird anteilsmässig auf die Neuronen davor verteilt. Dabei schiebt sie jedes Gewicht ein kleines Stück in die Richtung, die den Fehler verkleinert (Backpropagation).'],
 ];
 
 // Beispiel für den Logarithmus-Trick
@@ -43,7 +43,7 @@ $beispiele = [[12, 8, '×'], [12, 8, '÷'], [3, 4, '×'], [99, 98, '×']];
   <header class="kopf">
     <div>
       <h1><span class="akzent">◈</span> Links und Erklärungen</h1>
-      <div class="sub">Mehr Neuronen, Skalierung, der Logarithmus-Trick und der Code</div>
+      <div class="sub">Mehr Neuronen, eine zweite Schicht, Skalierung, der Logarithmus-Trick und der Code</div>
     </div>
     <a class="knopf zweit" href="./">← Zurück zum Netz</a>
   </header>
@@ -61,7 +61,7 @@ $beispiele = [[12, 8, '×'], [12, 8, '÷'], [3, 4, '×'], [99, 98, '×']];
   <section class="panel">
     <h2>Was ist anders als im einfachen NeuroNet?</h2>
     <div class="text">
-      <p><b>Mehr Neuronen.</b> Jedes versteckte Neuron trägt eine S-förmige Kurve (tanh) zum Resultat bei. Mit zwei Neuronen lassen sich nur einfache Formen bilden; mit 8 oder 16 Kurven, die das Netz verschiebt, streckt und gewichtet, kann es auch gekrümmte Flächen nachbilden. Mehr Neuronen heisst aber auch: mehr Gewichte, die gelernt werden müssen.</p>
+      <p><b>Mehr Neuronen.</b> Jedes versteckte Neuron trägt eine S-förmige Kurve (tanh) zum Resultat bei. Mit zwei Neuronen lassen sich nur einfache Formen bilden; mit 8 Kurven, die das Netz verschiebt, streckt und gewichtet, kann es auch gekrümmte Flächen nachbilden. Mehr Neuronen heisst aber auch: mehr Gewichte, die gelernt werden müssen.</p>
       <p><b>Eine Ausgabe ohne Aktivierungsfunktion.</b> Im einfachen NeuroNet liegt die Ausgabe immer zwischen 0 und 1. Hier zählt das Ausgabeneuron nur zusammen, damit es auch negative Werte liefern kann.</p>
       <p><b>tanh statt Sigmoid.</b> tanh hat dieselbe S-Form, liegt aber zwischen −1 und 1 statt zwischen 0 und 1. Damit lernt dieses Netz schneller.</p>
       <p><b>Skalierung.</b> Netze lernen am besten mit Werten um −1 bis 1. Darum bekommt das Netz nicht 37, sondern 0.37, und statt 9'702 lernt es 0.9702. Für die Anzeige wird zurückgerechnet.</p>
@@ -76,6 +76,28 @@ $beispiele = [[12, 8, '×'], [12, 8, '÷'], [3, 4, '×'], [99, 98, '×']];
           <tr><td>A ÷ B</td><td>A / 100, B / 100 oder log₁₀ A / 2, log₁₀ B / 2</td><td>(A / B) / 100</td><td>log₁₀(A / B) / 2</td></tr>
         </tbody>
       </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Was bringt eine zweite Schicht?</h2>
+    <div class="text">
+      <p>Die Neuronen der ersten Schicht sehen nur A und B. Die der zweiten Schicht sehen die Kurven der ersten und können sie nochmals verbiegen und kombinieren. So entstehen mit gleich vielen Parametern (Gewichten und Bias-Werten) kompliziertere Formen. Das zeigt sich bei Aufgaben mit stark gekrümmten Flächen, vor allem bei der Division:</p>
+    </div>
+    <div class="breit">
+      <table>
+        <thead><tr><th>Ø Abweichung</th><th>8 Neuronen<br>33 Parameter</th><th>4 + 4 Neuronen<br>37 Parameter</th><th>8 + 8 Neuronen<br>105 Parameter</th></tr></thead>
+        <tbody>
+          <tr><td>Addition</td><td>0.1 %</td><td>0.1 %</td><td>0.1 %</td></tr>
+          <tr><td>Multiplikation, normal</td><td>7 %</td><td>13 %</td><td>2 %</td></tr>
+          <tr><td>Division, normal</td><td>35 %</td><td>13 %</td><td>8 %</td></tr>
+          <tr><td>Division, logarithmisch</td><td>0.1 %</td><td>0.1 %</td><td>0.1 %</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="text">
+      <p>Gerundete mittlere Werte (Median) aus je 5 Trainings mit 1'000 Epochen. Jedes Training beginnt mit anderen Zufallswerten, deine Resultate weichen darum ab.</p>
+      <p><b>Tiefe hilft nicht immer.</b> Bei der Multiplikation ist 4 + 4 nicht besser als eine Schicht mit 8 Neuronen, und bei der Addition gibt es nichts zu gewinnen. <b>Und der Logarithmus schlägt jede zweite Schicht:</b> Mit ihm ist schon das kleine Netz bei der Division viel genauer als das grösste ohne.</p>
     </div>
   </section>
 
@@ -112,10 +134,13 @@ $beispiele = [[12, 8, '×'], [12, 8, '÷'], [3, 4, '×'], [99, 98, '×']];
     <div class="text">
       <h3>1. Eingaben umrechnen</h3>
       <p class="formel">x = A / 100 &nbsp;&nbsp; oder mit Logarithmus &nbsp;&nbsp; x = log₁₀ A / 2</p>
-      <h3>2. Versteckte Schicht, für jedes Neuron j</h3>
-      <p class="formel">nⱼ = tanh ( gaⱼ · x + gbⱼ · y + bⱼ )</p>
+      <h3>2. Versteckte Schicht, für jedes Neuron</h3>
+      <p class="formel">n = tanh ( Gewicht · x + Gewicht · y + Bias )</p>
+      <p>Gibt es eine zweite Schicht, rechnet sie gleich weiter, aber mit den Werten der ersten Schicht:</p>
+      <p class="formel">m = tanh ( Gewicht · n₁ + Gewicht · n₂ + … + Bias )</p>
       <h3>3. Ausgabe</h3>
-      <p class="formel">Ausgabe = gaus₁ · n₁ + gaus₂ · n₂ + … + baus</p>
+      <p class="formel">Ausgabe = Gewicht · n₁ + Gewicht · n₂ + … + Bias</p>
+      <p>Bei zwei Schichten stehen hier m₁, m₂ … statt n₁, n₂ …</p>
       <h3>4. Zurückrechnen</h3>
       <p class="formel">Resultat = Ausgabe · Teiler &nbsp;&nbsp; oder mit Logarithmus &nbsp;&nbsp; Resultat = 10 hoch (Ausgabe · Teiler)</p>
       <h3>Die Funktion tanh</h3>
@@ -131,7 +156,7 @@ $beispiele = [[12, 8, '×'], [12, 8, '÷'], [3, 4, '×'], [99, 98, '×']];
   <section class="panel" id="code">
     <h2>Der Code <small>JavaScript, direkt aus der Datei, die das Netz rechnet</small></h2>
     <div class="text">
-      <p>Das ganze Netz steht in einer einzigen Datei ohne Bibliotheken. Die Gewichte stehen in Listen: <code>ga[j]</code> ist das Gewicht von Eingabe A zum versteckten Neuron j, <code>b[j]</code> sein Bias, <code>gaus[j]</code> das Gewicht von Neuron j zur Ausgabe.</p>
+      <p>Das ganze Netz steht in einer einzigen Datei ohne Bibliotheken. Das Netz ist eine Liste von Schichten: <code>gewichte[j][i]</code> ist das Gewicht vom Wert i der Schicht davor zum Neuron j, <code>bias[j]</code> sein Bias. Derselbe Code rechnet darum mit einer oder zwei versteckten Schichten.</p>
     </div>
     <?php foreach ($code as [$name, $titel, $text]): $teil = codeteil($quelle, $name); if ($teil === null) { continue; } ?>
       <h3 class="code-titel"><?= h($titel) ?> <code><?= h($name) ?></code></h3>

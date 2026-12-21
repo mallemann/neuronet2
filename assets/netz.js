@@ -1,5 +1,5 @@
 /*
- * NeuroNet2 - das neuronale Netz: 2 Eingaben, eine versteckte Schicht mit wählbar vielen Neuronen (tanh),
+ * NeuroNet2 - das neuronale Netz: 2 Eingaben, versteckte Schichten mit wählbar vielen Neuronen (tanh),
  * 1 lineare Ausgabe. Lernt eine der vier Grundrechenarten mit den Zahlen 1 bis 100.
  * Rechnet ohne Zugriff auf die Seite und wird darum von app.js und vom Worker (training.js) benutzt.
  * Lernverfahren: Backpropagation nach jedem Beispiel, Lernrate 0.02.
@@ -54,51 +54,74 @@
     return daten;
   }
 
-  /** Neues Netz mit zufälligen Gewichten und Bias-Werten zwischen -1 und 1. */
-  function neuesNetz(anzahl) {
+  /**
+   * Neues Netz mit zufälligen Gewichten und Bias-Werten zwischen -1 und 1.
+   * aufbau: Neuronen je versteckte Schicht, z.B. [8] oder [4, 4]. Das Netz ist eine Liste von Schichten,
+   * die letzte ist die Ausgabe. gewichte[j][i] führt vom Wert i der Schicht davor zum Neuron j.
+   */
+  function neuesNetz(aufbau) {
     const zufall = () => Math.random() * 2 - 1;
-    const liste = () => Array.from({ length: anzahl }, zufall);
-    return {
-      ga: liste(),    // Gewichte Eingabe A → verstecktes Neuron
-      gb: liste(),    // Gewichte Eingabe B → verstecktes Neuron
-      b: liste(),     // Bias der versteckten Neuronen
-      gaus: liste(),  // Gewichte verstecktes Neuron → Ausgabe
-      baus: zufall(), // Bias der Ausgabe
-    };
+    const liste = anzahl => Array.from({ length: anzahl }, zufall);
+    const groessen = [2, ...aufbau, 1];
+    return groessen.slice(1).map((anzahl, s) => ({
+      gewichte: Array.from({ length: anzahl }, () => liste(groessen[s])),
+      bias: liste(anzahl),
+    }));
   }
 
-  /** Vorwärts rechnen: Werte der versteckten Neuronen und der Ausgabe (die Ausgabe ohne Aktivierungsfunktion). */
-  function berechne(n, a, b) {
-    const versteckt = [];
-    let aus = n.baus;
-    for (let j = 0; j < n.ga.length; j++) {
-      versteckt[j] = tanh(n.ga[j] * a + n.gb[j] * b + n.b[j]);
-      aus += n.gaus[j] * versteckt[j];
+  /** Vorwärts rechnen, Schicht für Schicht. werte[0] sind die Eingaben, der letzte Eintrag ist die Ausgabe. */
+  function berechne(netz, a, b) {
+    const werte = [[a, b]];
+    for (let s = 0; s < netz.length; s++) {
+      const { gewichte, bias } = netz[s];
+      const davor = werte[s];
+      const neu = [];
+      for (let j = 0; j < bias.length; j++) {
+        let summe = bias[j];
+        for (let i = 0; i < davor.length; i++) summe += gewichte[j][i] * davor[i];
+        neu[j] = s < netz.length - 1 ? tanh(summe) : summe; // die Ausgabe ohne tanh
+      }
+      werte.push(neu);
     }
-    return { versteckt, aus };
+    return { werte, aus: werte[netz.length][0] };
   }
 
   /** Eine Epoche trainieren (ändert das Netz): jedes Beispiel einmal, in zufälliger Reihenfolge. */
-  function trainiereEpoche(n, daten) {
+  function trainiereEpoche(netz, daten) {
     mische(daten);
     for (const [a, b, soll] of daten) {
-      const { versteckt, aus } = berechne(n, a, b);
+      const { werte, aus } = berechne(netz, a, b);
 
       // Wie weit liegt die Ausgabe neben dem erwarteten Wert?
-      const dAus = soll - aus;
+      let fehler = [soll - aus];
 
-      for (let j = 0; j < versteckt.length; j++) {
-        // Fehler von der Ausgabe zum versteckten Neuron j zurückführen (Ableitung von tanh: 1 − Wert²)
-        const d = dAus * n.gaus[j] * (1 - versteckt[j] * versteckt[j]);
+      // Von der Ausgabe rückwärts durch alle Schichten
+      for (let s = netz.length - 1; s >= 0; s--) {
+        const { gewichte, bias } = netz[s];
+        const davor = werte[s];
+        const fehlerDavor = new Array(davor.length).fill(0);
 
-        // Jedes Gewicht ein kleines Stück in die Richtung verschieben, die den Fehler verkleinert
-        n.gaus[j] += LERNRATE * dAus * versteckt[j];
-        n.ga[j] += LERNRATE * d * a;
-        n.gb[j] += LERNRATE * d * b;
-        n.b[j] += LERNRATE * d;
+        for (let j = 0; j < bias.length; j++) {
+          for (let i = 0; i < davor.length; i++) {
+            // Fehler anteilsmässig an die Schicht davor weitergeben
+            fehlerDavor[i] += fehler[j] * gewichte[j][i];
+            // Jedes Gewicht ein kleines Stück in die Richtung verschieben, die den Fehler verkleinert
+            gewichte[j][i] += LERNRATE * fehler[j] * davor[i];
+          }
+          bias[j] += LERNRATE * fehler[j];
+        }
+
+        // Ableitung von tanh: 1 − Wert²
+        fehler = fehlerDavor;
+        for (let i = 0; i < davor.length; i++) fehler[i] *= 1 - davor[i] * davor[i];
       }
-      n.baus += LERNRATE * dAus;
     }
+  }
+
+  /** Anzahl Parameter: alle Gewichte und Bias-Werte, die das Training anpasst. */
+  function anzahlParameter(aufbau) {
+    const groessen = [2, ...aufbau, 1];
+    return aufbau.concat(1).reduce((summe, anzahl, s) => summe + anzahl * (groessen[s] + 1), 0);
   }
 
   /** Zufällige Reihenfolge, damit das Netz nicht die Reihenfolge der Beispiele lernt. */
@@ -143,5 +166,5 @@
     return { treffer: 100 * treffer / anzahl, genau: 100 * genau / anzahl, mittel: summe / anzahl, schlimmste, karte };
   }
 
-  global.Netz = { MAX_ZAHL, RECHENARTEN, skalierung, beispiele, neuesNetz, berechne, trainiereEpoche, resultat, abweichung, auswertung };
+  global.Netz = { MAX_ZAHL, RECHENARTEN, skalierung, beispiele, neuesNetz, anzahlParameter, berechne, trainiereEpoche, resultat, abweichung, auswertung };
 })(typeof self !== 'undefined' ? self : globalThis);
