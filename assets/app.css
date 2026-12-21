@@ -173,6 +173,7 @@ fieldset fieldset:disabled{opacity:.35}
 
 /* Code-Anzeige */
 .knoepfe{display:flex;flex-wrap:wrap;gap:10px}
+.code-links{margin-top:14px}
 .code-titel{font-size:14px;margin:22px 0 6px}
 .code-titel code{color:var(--muted);font-weight:400;margin-left:6px}
 .code-text{font-size:15px;max-width:75ch;margin-bottom:10px}

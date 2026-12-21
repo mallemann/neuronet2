@@ -158,10 +158,14 @@ $beispiele = [[12, 8, '×'], [12, 8, '÷'], [3, 4, '×'], [99, 98, '×']];
     <div class="text">
       <p>Das ganze Netz steht in einer einzigen Datei ohne Bibliotheken. Das Netz ist eine Liste von Schichten: <code>gewichte[j][i]</code> ist das Gewicht vom Wert i der Schicht davor zum Neuron j, <code>bias[j]</code> sein Bias. Derselbe Code rechnet darum mit einer oder zwei versteckten Schichten.</p>
     </div>
+    <div class="links code-links">
+      <a class="knopf zweit" href="https://github.com/mallemann/neuronet2" target="_blank" rel="noopener">Repo auf GitHub ↗</a>
+    </div>
     <?php foreach ($code as [$name, $titel, $text]): $teil = codeteil($quelle, $name); if ($teil === null) { continue; } ?>
       <h3 class="code-titel"><?= h($titel) ?> <code><?= h($name) ?></code></h3>
       <p class="code-text"><?= h($text) ?></p>
       <pre class="quellcode"><code><?= code_html($teil) ?></code></pre>
     <?php endforeach; ?>
+    <p class="code-text"><a href="https://github.com/mallemann/neuronet2/blob/master/assets/netz.js" target="_blank" rel="noopener">Ganze Datei netz.js auf GitHub ↗</a></p>
   </section>
 <?php fuss();
