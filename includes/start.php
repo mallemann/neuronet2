@@ -38,6 +38,10 @@ function kopf(string $titel, string $beschreibung, string $seite = '', bool $tra
 <meta property="og:description" content="<?= h($beschreibung) ?>">
 <meta property="og:url" content="https://masdrive.ch/neuronet2/<?= h($seite) ?>">
 <link rel="icon" href="<?= asset('favicon.ico') ?>">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="NeuroNet2">
+<meta name="theme-color" content="#0b1220">
 <link rel="stylesheet" href="<?= asset('assets/app.css') ?>">
 <?php if ($tracker): ?>
 <script defer src="https://masdrive.ch/analytics/tracker.js" data-site="67F7BCCB"></script>

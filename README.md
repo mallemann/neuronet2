@@ -68,6 +68,7 @@ skaliert (zum Beispiel A / 100 und A · B / 10'000), mit Logarithmus auf log₁�
 | `assets/training.js` | Training im Hintergrund (Web Worker) |
 | `assets/app.js` | Bedienung, Netzgrafik, Fehlerkarte, Fehlerkurve und Vergleich |
 | `assets/app.css` | Gestaltung |
+| `assets/icons/`, `manifest.webmanifest` | Icon für den Startbildschirm (iPhone/Android) |
 | `web.config` | Zugriffsschutz für IIS |
 
 Keine Konfiguration, keine Daten, kein Login, keine fremden Bibliotheken. PHP liefert nur die Seiten

@@ -68,6 +68,7 @@ A / 100 and A · B / 10,000), with logarithms to log₁₀ A / 2 and log₁₀(A
 | `assets/training.js` | Training in the background (web worker) |
 | `assets/app.js` | User interface, network diagram, error map, error curve and comparison |
 | `assets/app.css` | Styling |
+| `assets/icons/`, `manifest.webmanifest` | Home screen icon (iPhone/Android) |
 | `web.config` | Access protection for IIS |
 
 No configuration, no data, no login, no third-party libraries. PHP only serves the pages,
